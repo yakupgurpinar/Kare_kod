@@ -18,6 +18,8 @@ const local = {
   put: (c, id, v) => { const a = local.all(c); v ? a[id] = v : delete a[id]; localStorage.setItem('kk:' + c, JSON.stringify(a)); }
 };
 const sync = t => { $('#sync').textContent = t; };
+const warn = t => { const w = $('#warn'); w.hidden = !t; w.textContent = t || ''; };
+const LOCAL = 'Kalıcı kayda bağlanılamadı: veriler şimdilik yalnız bu tarayıcıda duruyor. Claude hesabınızla giriş yapıp sayfayı yenileyin; buradaki kayıtlar kendiliğinden taşınır.';
 async function flush(key) {
   if (busy[key]) return; busy[key] = 1;
   const [c, id] = key.split('/');
@@ -25,11 +27,11 @@ async function flush(key) {
     const v = pend[key]; delete pend[key];
     try {
       if (!db) local.put(c, id, v); else if (v) await db.doc(key).set(v); else await db.doc(key).delete();
-      if (!Object.keys(pend).length) sync(db ? 'Kaydedildi' : 'Yalnız bu tarayıcıda');
+      if (!Object.keys(pend).length) { sync(db ? 'Kaydedildi ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : 'Yalnız bu tarayıcıda'); if (db) warn(''); }
     } catch (e) {
       if (!(key in pend)) pend[key] = v;
-      sync('Kaydedilemedi, yeniden deneniyor');
-      if (e?.code === 'quota_exceeded') { sync('Depo dolu: eski etkinlikleri silin'); break; }
+      sync('Kaydedilemedi'); warn('Son değişiklik henüz kaydedilemedi, yeniden deneniyor. Bu sayfayı kapatmayın.');
+      if (e?.code === 'quota_exceeded') { warn('Depo dolu, yeni kayıt yapılamıyor. Raporlar bölümünden eski etkinlikleri silin.'); break; }
       await new Promise(r => setTimeout(r, 3000 + Math.random() * 2000));
     }
   }
@@ -74,11 +76,11 @@ async function saveFile(filename, blob) {
 }
 const ascii = s => s.replace(/[çğıöşüÇĞİÖŞÜ]/g, c => 'cgiosuCGIOSU'['çğıöşüÇĞİÖŞÜ'.indexOf(c)]).replace(/[^\w.-]+/g, '-');
 let pdfBlob = null;
-async function makePdf(c, per) {
+async function makePdf(c, per, only) {
   if (!window.jspdf) await script('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
   await document.fonts.load('800 40px Lexend').catch(() => {});
   const doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' }), size = { 1: 188, 2: 132, 4: 96 }[per], strip = 90;
-  const list = roster(c);
+  const list = only || roster(c);
   for (let i = 0; i < list.length; i++) {
     const k = i % per; if (i && !k) doc.addPage();
     const cw = per === 4 ? 105 : 210, ch = per === 1 ? 297 : 148.5, x = per === 4 ? k % 2 * 105 : 0, y = per === 1 ? 0 : per === 2 ? k * 148.5 : (k / 2 | 0) * 148.5;
@@ -123,13 +125,15 @@ const V = {
     return `<div class="band"><div class="in"><h1>Sınıflar ve kartlar</h1>${tabs(cl, cur.cls, 'selC', '<button data-act="newClass">+ Yeni sınıf</button>')}
     ${c ? `<div class="two"><div><label class="f">Sınıf adı<input id="cname" data-ch="cname" value="${esc(c.name)}"></label>
       <h2 class="gap">${c.students.length} öğrenci</h2>${c.students.length ? `<div class="st mut"><span>Kart</span><span>No</span><span>Ad soyad</span><span></span></div>` : ''}
-      ${roster(c).map(s => `<div class="st"><b>${s.card + 1}</b><input id="n${s.id}" aria-label="Okul no" inputmode="numeric" data-ch="sno" data-id="${s.id}" value="${esc(s.no)}"><input id="a${s.id}" aria-label="Ad soyad" data-ch="sname" data-id="${s.id}" value="${esc(s.name)}"><button class="quiet danger" data-act="delS" data-id="${s.id}" aria-label="${esc(s.name)} öğrencisini sil">Sil</button></div>`).join('')}
+      ${roster(c).map(s => `<div class="st"><b>${s.card + 1}</b><input id="n${s.id}" aria-label="Okul no" inputmode="numeric" data-ch="sno" data-id="${s.id}" value="${esc(s.no)}"><input id="a${s.id}" aria-label="Ad soyad" data-ch="sname" data-id="${s.id}" value="${esc(s.name)}"><button data-act="card" data-id="${s.id}" aria-label="${esc(s.name)} kartını aç">Kartı</button></div>`).join('')}
       <p class="gap"><button class="quiet danger" data-act="delC">Sınıfı ve tüm kayıtlarını sil</button></p></div>
-      <div><label class="f">Öğrenci ekle<textarea id="bulk" rows="7" placeholder="Her satıra bir öğrenci:&#10;12 Ayşe Yılmaz&#10;27 Mehmet Kaya"></textarea></label>
+      <div><h2>Tek öğrenci ekle</h2><div class="row"><label class="f" style="width:86px">No<input id="oneNo" inputmode="numeric"></label><label class="f grow">Ad soyad<input id="oneName" autocomplete="off"></label></div><button class="go inv gap" data-act="addOne">Ekle ve kartını hazırla</button>
+      <h2 class="gap" style="margin-top:28px">Bütün sınıfı ekle</h2><label class="f">Öğrenci listesi<textarea id="bulk" rows="7" placeholder="Her satıra bir öğrenci:&#10;12 Ayşe Yılmaz&#10;27 Mehmet Kaya"></textarea></label>
       <p class="mut" style="margin-top:6px">Okul numarası isteğe bağlı. Excel’den iki sütunu kopyalayıp yapıştırabilirsiniz.</p><button data-act="addS">Listeye ekle</button>
-      <div class="note gap"><h2>Kartları yazdır</h2><label class="f">Kart boyutu<select id="per"><option value="2">Orta: sayfada 2 kart (çoğu sınıf için)</option><option value="1">Büyük: sayfada 1 kart (uzun, kalabalık sınıf)</option><option value="4">Küçük: sayfada 4 kart (küçük grup)</option></select></label>
+      <div class="note gap"><h2>Bütün sınıfın kartlarını yazdır</h2><label class="f">Kart boyutu<select id="per"><option value="2">Orta: sayfada 2 kart (çoğu sınıf için)</option><option value="1">Büyük: sayfada 1 kart (uzun, kalabalık sınıf)</option><option value="4">Küçük: sayfada 4 kart (küçük grup)</option></select></label>
       <div class="row gap"><button class="go inv" data-act="pdf"${c.students.length ? '' : ' disabled'}>PDF hazırla</button><span id="pdfmsg" role="status"></span></div>
-      <p class="mut gap">Kart numarası öğrenciye aittir ve başka sınıfta da tekrar etmez. Mat kâğıda basın; parlak kaplama ışıkta yansır.</p></div></div></div>` : '<p>Henüz sınıf yok. “Yeni sınıf” ile başlayın.</p>'}</div></div>`;
+      <p class="mut gap">Kart numarası öğrenciye aittir ve başka sınıfta da tekrar etmez. Mat kâğıda basın; parlak kaplama ışıkta yansır.</p></div></div></div>` : '<p>Henüz sınıf yok. “Yeni sınıf” ile başlayın.</p>'}
+    <div class="note gap"><h2>Kayıtlar ve yedek</h2><p>${db ? 'Sınıflar, kartlar, sorular ve her öğrencinin cevapları siz silene kadar bu sayfanın kalıcı deposunda durur. Aynı Claude hesabıyla girdiğiniz bütün cihazlarda görünür.' : 'Kayıtlar şu an yalnız bu tarayıcıda duruyor. Yedek almanız önerilir.'}</p><div class="row"><button data-act="backup">Yedek indir</button><label class="f grow">Yedekten geri yükle<input type="file" id="restore" accept=".json,application/json" data-ch="restore"></label></div><p id="bmsg" role="status"></p></div></div></div>`;
   },
   sorular() {
     const sl = setList(); if (!data.sets[cur.set]) cur.set = sl[0]?.[0] || null; const s = data.sets[cur.set];
@@ -405,7 +409,25 @@ const A = {
   },
   selC(b) { cur.cls = b.dataset.id; cur.stu = cur.ses = null; pref('cls', cur.cls); draw(); },
   addS() { const l = $('#bulk').value.split('\n').map(s => s.trim()).filter(Boolean); if (!l.length) return; let ok; upC(c => { ok = addStudents(c, l); }); draw(); if (!ok) $('#pdfmsg').textContent = 'Kart numaraları doldu (en çok 1000 öğrenci).'; },
-  delS(b) { if (sure(b, 'Emin?')) { upC(c => { c.students = c.students.filter(s => s.id !== b.dataset.id); }); draw(); } },
+  delS(b) { if (sure(b, 'Silmek için yeniden dokunun')) { upC(c => { c.students = c.students.filter(s => s.id !== b.dataset.id); }); dlg.close(); draw(); } },
+  addOne() {
+    const n = $('#oneName').value.trim(), no = $('#oneNo').value.trim(), [card] = nextCards(1); if (!n || card == null) { $('#oneName').focus(); return; }
+    const id = uid(); upC(c => { c.students.push({ id, no, name: n, card }); }); $('#oneName').value = $('#oneNo').value = ''; draw(); cardDlg(id);
+  },
+  card(b) { cardDlg(b.dataset.id); },
+  async cardPdf(b) {
+    const c = cls(), s = c.students.find(x => x.id === b.dataset.id), per = +$('#oneSize').value, m = $('#cmsg1'); b.disabled = true; m.textContent = 'Hazırlanıyor…';
+    try { await saveFile(`kart-${s.card + 1}-${ascii(s.name)}.pdf`, await makePdf(c, per, [s])); m.textContent = 'İndirildi.'; } catch { m.textContent = 'İndirme tamamlanmadı. Yeniden deneyin.'; } b.disabled = false;
+  },
+  async cardPng(b) {
+    const c = cls(), s = c.students.find(x => x.id === b.dataset.id), m = $('#cmsg1');
+    try { await document.fonts.load('800 40px Lexend').catch(() => {}); const blob = await new Promise(r => cardCanvas(s, c.name, 90).toBlob(r, 'image/png')); await saveFile(`kart-${s.card + 1}-${ascii(s.name)}.png`, blob); m.textContent = 'İndirildi.'; } catch { m.textContent = 'İndirme tamamlanmadı. Yeniden deneyin.'; }
+  },
+  newCard(b) { if (!sure(b, 'Eski kart geçersiz olacak. Yeniden dokunun')) return; const top = Math.max(-1, ...Object.values(data.classes).flatMap(c => c.students.map(s => s.card))) + 1, n = top < 1000 ? top : nextCards(1)[0]; if (n == null) return; upC(c => { c.students.find(s => s.id === b.dataset.id).card = n; }); draw(); cardDlg(b.dataset.id); $('#cmsg1').textContent = `Yeni kart numarası ${n + 1}. Bu kartı yeniden basın.`; },
+  async backup() {
+    const m = $('#bmsg'); m.textContent = 'Yedek hazırlanıyor…';
+    try { for (const id of Object.keys(data.classes)) await loadSessions(id); const d = new Date(), z = n => String(n).padStart(2, '0'); await saveFile(`kare-kod-yedek-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`, new Blob([JSON.stringify({ app: 'kare-kod', v: 1, ...data })], { type: 'application/json' })); m.textContent = 'Yedek indirildi. Öğrenci adları içerir, güvenli bir yerde saklayın.'; } catch { m.textContent = 'Yedek indirilemedi. Yeniden deneyin.'; }
+  },
   async delC(b) { if (!sure(b, 'Geri alınamaz. Silmek için yeniden dokunun')) return; const id = cur.cls; b.disabled = true; try { await loadSessions(id); } catch { b.disabled = false; b.textContent = 'Kayıtlara ulaşılamadı, sonra deneyin'; return; } for (const s of sessionsOf(id)) put('sessions', s.id, null); put('classes', id, null); cur.cls = null; draw(); },
   async pdf(b) {
     const m = $('#pdfmsg'), c = cls(), name = `kartlar-${ascii(c.name)}.pdf`;
@@ -442,7 +464,25 @@ const A = {
   toRep(b) { cur.ses = b.dataset.id; go('raporlar'); }, home() { draw(); },
   fs() { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); }
 };
+function cardDlg(id) {
+  const c = cls(), s = c.students.find(x => x.id === id);
+  dlg.innerHTML = `<h2>${esc(s.name)}</h2><p>${esc(c.name)}${s.no ? ', no ' + esc(s.no) : ''}, kart ${s.card + 1}</p><div style="max-width:250px;margin:0 auto 16px;border:1px solid var(--line);border-radius:8px">${cardSvg(s.card)}</div>
+    <label class="f">Baskı boyutu<select id="oneSize"><option value="2">Orta (13 cm)</option><option value="1">Büyük (19 cm)</option><option value="4">Küçük (10 cm)</option></select></label>
+    <div class="row gap"><button class="go inv" data-act="cardPdf" data-id="${esc(id)}">PDF indir</button><button data-act="cardPng" data-id="${esc(id)}">Resim indir</button><button class="quiet" data-act="dclose">Kapat</button></div><p id="cmsg1" role="status" style="margin:10px 0"></p>
+    <div class="row"><button class="quiet" data-act="newCard" data-id="${esc(id)}">Kart kayboldu: yeni kart ver</button><button class="quiet danger" data-act="delS" data-id="${esc(id)}">Öğrenciyi sil</button></div>`;
+  if (!dlg.open) dlg.showModal();
+}
+async function restore(file) {
+  const m = $('#bmsg');
+  try {
+    const j = JSON.parse(await file.text()); if (j.app !== 'kare-kod') throw 0; let n = 0;
+    const ok = { classes: v => Array.isArray(v?.students), sets: v => Array.isArray(v?.questions), sessions: v => Array.isArray(v?.questions) && Array.isArray(v?.roster) };
+    for (const c in ok) for (const [id, v] of Object.entries(j[c] || {})) if (/^[\w-]+$/.test(id) && ok[c](v) && !data[c][id]) { put(c, id, v); n++; }
+    draw(); $('#bmsg').textContent = n ? `${n} kayıt geri yüklendi.` : 'Yedekteki kayıtların hepsi zaten burada.';
+  } catch { m.textContent = 'Bu dosya bir Kare kod yedeği değil.'; }
+}
 const C = {
+  restore(e) { if (e.files[0]) restore(e.files[0]); },
   pickC(e) { cur.cls = e.value; pref('cls', e.value); draw(); }, pickS(e) { cur.set = e.value || null; pref('set', cur.set); },
   cname(e) { upC(c => { c.name = e.value.trim() || 'Adsız sınıf'; }); const t = document.querySelector('.tabs [aria-pressed=true]'); if (t) t.textContent = cls().name; },
   sno(e) { upC(c => { c.students.find(s => s.id === e.dataset.id).no = e.value.trim(); }); }, sname(e) { if (e.value.trim()) upC(c => { c.students.find(s => s.id === e.dataset.id).name = e.value.trim(); }); },
@@ -484,13 +524,19 @@ window.claude?.hot?.snapshot?.(() => ({ cur, bulk: $('#bulk')?.value || '', qbul
   const use = async n => { try { return await window.claude?.use?.(n) ?? null; } catch { return null; } };
   use('downloads').then(d => { dl = d; });
   db = await use('db');
-  if (!db) { for (const c of ['classes', 'sets', 'sessions']) data[c] = local.all(c); Object.keys(data.classes).forEach(c => { loaded[c] = true; }); sync('Yalnız bu tarayıcıda'); boot(); return; }
+  if (!db) { for (const c of ['classes', 'sets', 'sessions']) data[c] = local.all(c); Object.keys(data.classes).forEach(c => { loaded[c] = true; }); sync('Yalnız bu tarayıcıda'); warn(LOCAL); boot(); return; }
   const got = {}, on = c => snap => {
     for (const d of snap.docChanges()) { if ((c + '/' + d.doc.id) in pend || busy[c + '/' + d.doc.id]) continue; if (d.type === 'removed') delete data[c][d.doc.id]; else if (!(L && c === 'sessions' && d.doc.id === L.id)) data[c][d.doc.id] = clone(d.doc.data()); }
-    if (!snap.metadata.fromCache) got[c] = 1; if (got.classes && got.sets && got.sessions) ready ? remote() : boot();
+    if (!snap.metadata.fromCache) got[c] = 1; if (got.classes && got.sets && got.sessions) ready ? remote() : first();
   };
-  const err = () => { sync('Bağlantı kesildi, sayfayı yenileyin'); const b = $('#boot'); if (b) b.textContent = 'Kayıtlara ulaşılamadı. Sayfayı yenileyin.'; };
+  // Depoya ulaşılamadığı bir sırada bu tarayıcıda kalmış kayıtları kalıcı depoya taşı
+  const first = () => {
+    sync('Kayıtlar açık'); for (const c of ['classes', 'sets', 'sessions']) for (const [id, v] of Object.entries(local.all(c))) if (!data[c][id]) moved.push([c, id, v]);
+    boot(); if (!moved.length) return; for (const [c, id, v] of moved) put(c, id, v); draw();
+    (async () => { while (Object.keys(pend).length || Object.values(busy).some(Boolean)) await new Promise(r => setTimeout(r, 300)); for (const [c, id] of moved) local.put(c, id, null); })();
+  }, moved = [];
+  const err = () => { sync('Bağlantı kesildi'); warn('Kayıt deposuyla bağlantı kesildi. Sayfayı yenileyin.'); const b = $('#boot'); if (b) b.textContent = 'Kayıtlara ulaşılamadı. Sayfayı yenileyin.'; };
   db.collection('classes').onSnapshot(on('classes'), err); db.collection('sets').onSnapshot(on('sets'), err);
-  try { for (const d of (await db.collection('sessions').where('end', '==', 0).get()).docs) data.sessions[d.id] = clone(d.data()); got.sessions = 1; if (got.classes && got.sets) boot(); } catch { err(); }
+  try { for (const d of (await db.collection('sessions').where('end', '==', 0).get()).docs) data.sessions[d.id] = clone(d.data()); got.sessions = 1; if (got.classes && got.sets && !ready) first(); } catch { err(); }
 })();
 }

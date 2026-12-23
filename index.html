@@ -28,7 +28,7 @@ label.f{display:grid;gap:5px;font-weight:600;font-size:15px}label.ck{display:fle
 <body>
 <style>
 nav{background:var(--on);color:#fff;padding:0 max(4vw,16px)}nav .in{display:flex;gap:4px;overflow-x:auto;align-items:center}nav a{color:#fff;text-decoration:none;padding:13px 12px;font-weight:600;flex:none;border-bottom:4px solid transparent}nav a[aria-current=page]{border-color:var(--sun);color:var(--sun)}#sync{margin-left:auto;font-size:14px;flex:none;padding-left:10px}
-body.full nav{display:none}
+body.full nav,body.full #warn{display:none}#warn{background:#b3201c;color:#fff;padding:10px max(4vw,16px);font-weight:600}
 </style>
 <nav><div class="in" id="nav"><a href="#etkinlik">Etkinlik</a><a href="#siniflar">Sınıflar ve kartlar</a><a href="#sorular">Sorular</a><a href="#raporlar">Raporlar</a><a href="#tahta">Tahta ekranı</a><span id="sync" role="status"></span></div></nav>
 <style>
@@ -38,7 +38,7 @@ body.full nav{display:none}
 .let{display:inline-grid;place-items:center;background:var(--k);color:var(--t);font-weight:800;border-radius:8px;width:34px;height:34px;flex:none}
 .abc button[aria-pressed=true]{background:var(--on)!important;color:#fff!important}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}.tabs button[aria-pressed=true]{background:var(--sun);color:var(--on);border-color:var(--on)}
-.st{display:grid;grid-template-columns:44px 72px minmax(0,1fr) 44px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.st b{text-align:center}.st input{padding:6px 10px}
+.st{display:grid;grid-template-columns:36px 68px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.st b{text-align:center}.st input{padding:6px 10px}
 .q{background:var(--soft);border-radius:16px;padding:16px;margin-bottom:14px}.op{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:9px;align-items:center;margin-top:8px}.op label{display:flex;gap:7px;align-items:center;font-size:14px;min-height:44px}
 textarea{min-height:52px;resize:vertical;display:block}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th{font-size:14px;color:var(--mut)}.scroll{overflow-x:auto}
@@ -64,6 +64,7 @@ dialog{border:3px solid var(--ink);border-radius:18px;background:var(--bg);color
 .board{min-height:100dvh;background:var(--sun);color:var(--on);display:grid;grid-template-rows:auto 1fr auto;padding:clamp(16px,3vw,44px);gap:22px}.board h1{font-size:clamp(30px,5.4vw,84px);margin:0;overflow-wrap:anywhere}.board .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:stretch}.board .o{background:var(--k);color:var(--t);border-radius:20px;padding:20px 26px;font-size:clamp(22px,3vw,46px);font-weight:600;display:flex;align-items:center;gap:20px;min-height:110px;overflow-wrap:anywhere}.board .o b{font-size:1.5em;font-weight:800}.board .o em{margin-left:auto;font-style:normal;font-weight:800}.board .dim{background:#0000001a;color:var(--on)}.board .ft{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;font-weight:600;font-size:clamp(17px,2vw,28px)}.board .ft b{font-size:2em;font-weight:800;line-height:1}
 .pod{display:flex;gap:12px;align-items:end;justify-content:center;max-width:680px;margin:20px auto}.pod div{flex:1;background:var(--on);color:#fff;border-radius:14px 14px 0 0;padding:14px 8px;text-align:center;font-weight:600;overflow-wrap:anywhere}.pod b{display:block;font-size:34px;color:var(--sun)}
 </style>
+<div id="warn" role="alert" hidden></div>
 <main id="main"><div class="band sun"><div class="in"><h1>Sınıf kartını kaldırsın, kamera hepsini okusun</h1><p id="boot">Kayıtlar açılıyor…</p></div></div></main>
 <dialog id="dlg"></dialog>
 <script src="detect.js"></script>

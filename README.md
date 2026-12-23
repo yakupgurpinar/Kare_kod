@@ -8,7 +8,9 @@ Sınıf içi anlık soru uygulaması. Öğrenciler kendilerine özel kareli kart
 - Soru yazmadan cevap toplama ya da hazır soru setiyle ilerleme
 - "Etkinliği bitir" denene kadar yeni soruyla devam
 - Öğrenciye özel, PDF olarak yazdırılabilen kartlar (en çok 1000)
+- Tek öğrenci için kart hazırlama, kaybolan karta yeni numara verme
 - Öğrenci bazlı raporlar ve CSV çıktısı
+- Yedek indirme ve yedekten geri yükleme
 - İkinci cihaz için tahta ekranı
 
 ## Dosyalar
@@ -34,4 +36,4 @@ Sonra `http://localhost:8000` adresine gidin. Tarayıcılar kamerayı yalnızca 
 - Claude'da açıldığında: sayfanın kendi veritabanında, cihazlar arasında ortak.
 - Başka bir yerde açıldığında: yalnızca o tarayıcının yerel deposunda. Cihazlar arasında eşitlenmez, tahta ekranı da yalnızca aynı tarayıcıda çalışır.
 
-Bu depoda öğrenci verisi yoktur. Öğrenci listelerini veya rapor çıktılarını buraya eklemeyin.
+Bu depoda öğrenci verisi yoktur. Öğrenci listelerini, rapor çıktılarını veya yedek dosyalarını buraya eklemeyin.
