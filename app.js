@@ -19,7 +19,9 @@ const local = {
 };
 const sync = t => { $('#sync').textContent = t; };
 const warn = t => { const w = $('#warn'); w.hidden = !t; w.textContent = t || ''; };
-const LOCAL = 'Kalıcı kayda bağlanılamadı: veriler şimdilik yalnız bu tarayıcıda duruyor. Claude hesabınızla giriş yapıp sayfayı yenileyin; buradaki kayıtlar kendiliğinden taşınır.';
+// Claude dışında (Vercel vb.) ortak depo yoktur, kayıtlar tarayıcıda durur
+const inClaude = !!window.claude?.use;
+const LOCAL = !inClaude ? 'Kayıtlar yalnız bu cihazda, bu tarayıcıda duruyor. Tarayıcı verilerini silerseniz kaybolur; “Sınıflar ve kartlar” bölümünden düzenli yedek alın.' : 'Kalıcı kayda bağlanılamadı: veriler şimdilik yalnız bu tarayıcıda duruyor. Claude hesabınızla giriş yapıp sayfayı yenileyin; buradaki kayıtlar kendiliğinden taşınır.';
 async function flush(key) {
   if (busy[key]) return; busy[key] = 1;
   const [c, id] = key.split('/');
@@ -118,7 +120,7 @@ const V = {
       <div class="abc" role="group" aria-label="Kartı çevir">${[...L4].map((l, i) => `<button data-act="turn" data-i="${i}" aria-pressed="${i === turn}">${l}</button>`).join('')}</div>
       <p style="text-align:center;margin:12px auto 0">Üstte hangi harf duruyorsa cevap odur.</p></div></div></div>
       <div class="band"><div class="in two"><div><h2>İyi okuma için</h2><p>Kartın deseni parmakla kapanmasın, kart bükülmesin. Arkadan güçlü pencere ışığı gelmesin.</p><p>En arka sıra okunmuyorsa birkaç adım yaklaşın ya da kartları sayfada tek kart olarak basın.</p></div>
-      <div><h2>Tahtaya yansıtmak için</h2><p>Bu sayfayı tahtadaki bilgisayarda da açıp “Tahta ekranı”na geçin. Telefonla okuturken soru, sayaç ve sonuç tahtada kendiliğinden değişir. Orada öğrenci adıyla yanlış cevap gösterilmez.</p></div></div></div>`;
+      <div><h2>Tahtaya yansıtmak için</h2><p>${db ? 'Bu sayfayı tahtadaki bilgisayarda da açıp “Tahta ekranı”na geçin. Telefonla okuturken soru, sayaç ve sonuç tahtada kendiliğinden değişir.' : '“Tahta ekranı”nı aynı tarayıcıda ikinci bir sekmede açıp tahtaya yansıtın. Başka cihazdan izlemek için kayıtların ortak depoda olması gerekir.'} Orada öğrenci adıyla yanlış cevap gösterilmez.</p></div></div></div>`;
   },
   siniflar() {
     const cl = clsList(); if (!cls() && cl[0]) cur.cls = cl[0][0]; const c = cls();

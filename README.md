@@ -31,6 +31,10 @@ python3 -m http.server 8000
 
 Sonra `http://localhost:8000` adresine gidin. Tarayıcılar kamerayı yalnızca `localhost` veya `https` adreslerinde açar; telefondan kullanmak için dosyaların `https` üzerinden sunulması gerekir.
 
+## Vercel'de yayınlama
+
+Depoyu Vercel'e aktarın, Framework Preset olarak **Other** seçin. Derleme komutu ve ortam değişkeni gerekmez.
+
 ## Kayıtlar nerede durur?
 
 - Claude'da açıldığında: sayfanın kendi veritabanında, cihazlar arasında ortak.
